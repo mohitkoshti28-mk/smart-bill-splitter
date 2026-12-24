@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login - Bill Splitter</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
+</head>
+<body class="bg-light d-flex align-items-center min-vh-100">
+    <div class="card shadow border-0 mx-auto p-4" style="max-width: 400px; width: 100%;">
+        <h4 class="fw-bold text-center mb-3">💸 Bill Splitter Login</h4>
+        {% if error %}<div class="alert alert-danger py-2 small text-center">{{ error }}</div>{% endif %}
+        <form method="POST">
+            <input type="text" name="username" class="form-control mb-3" placeholder="Username डालें" required>
+            <input type="password" name="password" class="form-control mb-3" placeholder="Password डालें" required>
+            <button type="submit" class="btn btn-primary w-100 fw-bold">Login</button>
+        </form>
+        <p class="text-center small mt-3 mb-0">नया यूज़र हैं? <a href="/register" class="fw-semibold text-decoration-none">Signup करें</a></p>
+    </div>
+</body>
+</html>

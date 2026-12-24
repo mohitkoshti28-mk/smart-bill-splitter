@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Smart Bill & Split Manager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-primary shadow-sm mb-4">
+        <div class="container">
+            <span class="navbar-brand fw-bold">💸 Smart Bill & Split Manager</span>
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-white small me-2">स्वागत है, <strong>{{ session.get('username') }}</strong></span>
+                <a href="/logout" class="btn btn-outline-light btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- ऊपर के Summary Cards -->
+        <div class="row g-3 mb-4 text-center">
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm p-3 bg-white">
+                    <small class="text-muted fw-bold">दोस्तों से कुल लेना बाकी (Pending Dues)</small>
+                    <h2 class="text-danger fw-bold mb-0">₹ {{ "%.2f"|format(total_pending) }}</h2>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm p-3 bg-white">
+                    <small class="text-muted fw-bold">कुल हिसाब बराबर हो चुका (Total Settled)</small>
+                    <h2 class="text-success fw-bold mb-0">₹ {{ "%.2f"|format(total_settled) }}</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- बाईं ओर: नया बिल जोड़ने का फॉर्म + किस दोस्त पर कितना बाकी -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm p-4 mb-4">
+                    <h5 class="fw-bold mb-3">नया बिल / उधार जोड़ें</h5>
+                    <form method="POST" action="/add_split">
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">खर्च का नाम (Bill Title) *</label>
+                            <input type="text" name="title" class="form-control" placeholder="जैसे: चाय-नाश्ता या मूवी टिकट" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">दोस्त का नाम (Friend Name) *</label>
+                            <input type="text" name="friend_name" class="form-control" placeholder="जैसे: Rahul" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">कुल बिल राशि (Total Amount ₹) *</label>
+                            <input type="number" step="0.01" name="total_amount" class="form-control" placeholder="जैसे: 400" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">बंटवारा कैसे करें? (Split Type)</label>
+                            <select name="split_type" class="form-select">
+                                <option value="half">आधा-आधा बांटें (50% - 50%)</option>
+                                <option value="full">पूरा उधार दोस्त पर (100% Friend Owes)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">तारीख (Date)</label>
+                            <input type="date" name="split_date" class="form-control" value="{{ today }}" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-bold">Add Bill Split</button>
+                    </form>
+                </div>
+
+                <!-- Friend-wise Pending Summary -->
+                <div class="card border-0 shadow-sm p-4">
+                    <h6 class="fw-bold mb-3">किस दोस्त पर कितना बाकी है?</h6>
+                    <ul class="list-group list-group-flush">
+                        {% for fname, amt in friend_summary.items() %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span class="fw-semibold">{{ fname }}</span>
+                            <span class="badge bg-danger fs-6">₹ {{ "%.2f"|format(amt) }}</span>
+                        </li>
+                        {% else %}
+                        <p class="text-muted small mb-0">किसी भी दोस्त पर कोई उधार बाकी नहीं है!</p>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+            <!-- दाईं ओर: सभी बिल्स की लिस्ट -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 fw-bold">सभी बिल्स और लेनदेन (Split History)</h5>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Bill & Friend</th>
+                                    <th>Total Bill</th>
+                                    <th>Friend Owes</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in splits %}
+                                <tr class="{{ 'table-light text-muted' if s[6] == 1 else '' }}">
+                                    <td class="small">{{ s[5] }}</td>
+                                    <td>
+                                        <div class="fw-bold">{{ s[1] }}</div>
+                                        <small class="text-primary">दोस्त: {{ s[2] }}</small>
+                                    </td>
+                                    <td>₹{{ "%.2f"|format(s[3]) }}</td>
+                                    <td class="fw-bold {{ 'text-success text-decoration-line-through' if s[6] == 1 else 'text-danger' }}">
+                                        ₹{{ "%.2f"|format(s[4]) }}
+                                    </td>
+                                    <td class="text-end">
+                                        {% if s[6] == 0 %}
+                                            <a href="/settle/{{ s[0] }}" class="btn btn-success btn-sm fw-semibold">Settle Up ✓</a>
+                                        {% else %}
+                                            <span class="badge bg-secondary me-1">Paid</span>
+                                        {% endif %}
+                                        <a href="/delete_split/{{ s[0] }}" class="btn btn-outline-danger btn-sm">×</a>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="5" class="text-center py-4 text-muted">अभी तक कोई बिल नहीं जोड़ा गया है।</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
