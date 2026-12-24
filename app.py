@@ -166,7 +166,7 @@ def delete_user(uid):
     conn.close()
     return redirect('/admin')
 
-@app.route('/')
+@app.route('/', methods=['GET', 'HEAD'])
 def home():
     if session.get('is_admin'):
         return redirect('/admin')
